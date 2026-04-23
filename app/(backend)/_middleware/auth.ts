@@ -5,113 +5,77 @@ import jwt from 'jsonwebtoken';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-this';
 
+export type UserRole = 'user' | 'owner' | 'admin';
+
 export interface AuthPayload {
   id: string;
-  type: 'user' | 'admin';
+  type: UserRole;
   iat: number;
   exp: number;
 }
 
-// Authentication middleware for both users and admins
-export async function authMiddleware(req: NextRequest) {
+export interface VerifiedAuth {
+  ok: true;
+  userId: string;
+  userType: UserRole;
+}
+
+export interface FailedAuth {
+  ok: false;
+  response: NextResponse;
+}
+
+export type AuthResult = VerifiedAuth | FailedAuth;
+
+function unauthorized(message: string, status = 401): FailedAuth {
+  return { ok: false, response: NextResponse.json({ error: message }, { status }) };
+}
+
+export function verifyAuth(req: NextRequest, allowedRoles?: UserRole[]): AuthResult {
+  const token = req.headers.get('authorization')?.replace('Bearer ', '');
+  if (!token) return unauthorized('No token provided');
+
   try {
-    const token = req.headers.get('authorization')?.replace('Bearer ', '');
-
-    if (!token) {
-      return NextResponse.json(
-        { error: 'No token provided' },
-        { status: 401 }
-      );
-    }
-
     const decoded = jwt.verify(token, JWT_SECRET) as AuthPayload;
 
-    // Attach user info to request headers for use in controllers
-    const requestHeaders = new Headers(req.headers);
-    requestHeaders.set('x-user-id', decoded.id);
-    requestHeaders.set('x-user-type', decoded.type);
+    if (allowedRoles && !allowedRoles.includes(decoded.type)) {
+      return unauthorized('Insufficient permissions', 403);
+    }
 
-    const response = NextResponse.next({
-      request: {
-        headers: requestHeaders,
-      },
-    });
-
-    return response;
+    return { ok: true, userId: decoded.id, userType: decoded.type };
   } catch (error) {
-    if (error instanceof jwt.JsonWebTokenError) {
-      return NextResponse.json(
-        { error: 'Invalid token' },
-        { status: 401 }
-      );
-    }
-
-    if (error instanceof jwt.TokenExpiredError) {
-      return NextResponse.json(
-        { error: 'Token expired' },
-        { status: 401 }
-      );
-    }
-
-    return NextResponse.json(
-      { error: 'Authentication failed' },
-      { status: 401 }
-    );
+    if (error instanceof jwt.TokenExpiredError) return unauthorized('Token expired');
+    if (error instanceof jwt.JsonWebTokenError) return unauthorized('Invalid token');
+    return unauthorized('Authentication failed');
   }
 }
 
-// Admin-only middleware
+export async function authMiddleware(req: NextRequest) {
+  const result = verifyAuth(req);
+  if (!result.ok) return result.response;
+
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set('x-user-id', result.userId);
+  requestHeaders.set('x-user-type', result.userType);
+  return NextResponse.next({ request: { headers: requestHeaders } });
+}
+
 export async function adminMiddleware(req: NextRequest) {
-  try {
-    const token = req.headers.get('authorization')?.replace('Bearer ', '');
+  const result = verifyAuth(req, ['admin']);
+  if (!result.ok) return result.response;
 
-    if (!token) {
-      return NextResponse.json(
-        { error: 'No token provided' },
-        { status: 401 }
-      );
-    }
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set('x-user-id', result.userId);
+  requestHeaders.set('x-user-type', result.userType);
+  return NextResponse.next({ request: { headers: requestHeaders } });
+}
 
-    const decoded = jwt.verify(token, JWT_SECRET) as AuthPayload;
+export async function ownerMiddleware(req: NextRequest) {
+  const result = verifyAuth(req, ['owner', 'admin']);
+  if (!result.ok) return result.response;
 
-    // Check if user is admin
-    if (decoded.type !== 'admin') {
-      return NextResponse.json(
-        { error: 'Admin access required' },
-        { status: 403 }
-      );
-    }
-
-    // Attach admin info to request headers
-    const requestHeaders = new Headers(req.headers);
-    requestHeaders.set('x-user-id', decoded.id);
-    requestHeaders.set('x-user-type', decoded.type);
-
-    const response = NextResponse.next({
-      request: {
-        headers: requestHeaders,
-      },
-    });
-
-    return response;
-  } catch (error) {
-    if (error instanceof jwt.JsonWebTokenError) {
-      return NextResponse.json(
-        { error: 'Invalid token' },
-        { status: 401 }
-      );
-    }
-
-    if (error instanceof jwt.TokenExpiredError) {
-      return NextResponse.json(
-        { error: 'Token expired' },
-        { status: 401 }
-      );
-    }
-
-    return NextResponse.json(
-      { error: 'Authentication failed' },
-      { status: 401 }
-    );
-  }
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set('x-user-id', result.userId);
+  requestHeaders.set('x-user-type', result.userType);
+  return NextResponse.next({ request: { headers: requestHeaders } });
 }

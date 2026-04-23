@@ -1,3 +1,4 @@
+import "server-only"
 import { chromium } from 'playwright';
 
 export default async function ImageScrapper(url:string) {

@@ -1,11 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { refreshAccessToken } from '../controller';
 
-export async function POST(req: NextRequest, res: NextResponse) {
-
+export async function POST(req: NextRequest) {
   try {
-    const token = await refreshAccessToken(req);
-    return token;
+    return await refreshAccessToken(req);
   } catch (error) {
     console.error('Refresh token error:', error);
     return NextResponse.json(

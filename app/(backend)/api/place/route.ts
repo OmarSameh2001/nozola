@@ -1,14 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { AddNewPlace, GetPlaces } from './controller';
 
 export async function POST(req: NextRequest) {
-  const response = await AddNewPlace(req);
-  
-  return response;
+  return AddNewPlace(req);
 }
 
 export async function GET(req: NextRequest) {
-  const response = await GetPlaces(req);
-  
-  return response;
+  return GetPlaces(req);
 }

@@ -1,11 +1,20 @@
-import mongoose, { Schema, Document, Model } from 'mongoose';
+import mongoose, { Schema, Document, Model, Types } from 'mongoose';
 import bcryptjs from 'bcryptjs';
 
 export interface IUser extends Document {
   email: string;
   password: string;
   name: string;
-  type: 'user' | 'admin';
+  type: 'user' | 'owner' | 'admin';
+  status: 'active' | 'banned';
+  banReason?: string;
+  bannedAt?: Date;
+  emailVerified: boolean;
+  emailVerifyToken?: string;
+  emailVerifyExpires?: Date;
+  resetToken?: string;
+  resetExpires?: Date;
+  favorites: Types.ObjectId[];
   refreshToken?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -40,9 +49,23 @@ const userSchema = new Schema<IUser>(
     },
     type: {
       type: String,
-      enum: ['user', 'admin'],
+      enum: ['user', 'owner', 'admin'],
       default: 'user',
     },
+    status: {
+      type: String,
+      enum: ['active', 'banned'],
+      default: 'active',
+      index: true,
+    },
+    banReason: { type: String },
+    bannedAt: { type: Date },
+    emailVerified: { type: Boolean, default: false },
+    emailVerifyToken: { type: String, select: false, index: true },
+    emailVerifyExpires: { type: Date, select: false },
+    resetToken: { type: String, select: false, index: true },
+    resetExpires: { type: Date, select: false },
+    favorites: [{ type: Schema.Types.ObjectId, ref: 'Place' }],
     refreshToken: {
       type: String,
       select: false,
