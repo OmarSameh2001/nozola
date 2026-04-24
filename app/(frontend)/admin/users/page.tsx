@@ -1,4 +1,5 @@
+import UserTable from "../../_components/admin/user-table";
 
 export default function AdminUsersPage() {
-    return <h1>Admin Users Page</h1>;
+  return <UserTable />;
 }

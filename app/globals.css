@@ -3,25 +3,58 @@
 @tailwind utilities;
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: 250 250 251;
+  --foreground: 17 17 23;
+  --surface: 255 255 255;
+  --muted: 110 116 129;
+  --border: 226 229 236;
+  --primary: 99 102 241;
+  --primary-foreground: 255 255 255;
+  --accent: 244 63 94;
+  --danger: 239 68 68;
+  --success: 16 185 129;
+  --warning: 245 158 11;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+.dark {
+  --background: 9 11 18;
+  --foreground: 237 238 242;
+  --surface: 17 20 28;
+  --muted: 148 154 168;
+  --border: 36 42 54;
+  --primary: 129 140 248;
+  --primary-foreground: 9 11 18;
+  --accent: 244 114 182;
+  --danger: 248 113 113;
+  --success: 52 211 153;
+  --warning: 251 191 36;
+}
+
+html,
+body {
+  background-color: rgb(var(--background));
+  color: rgb(var(--foreground));
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
 @layer utilities {
   .text-balance {
     text-wrap: balance;
+  }
+  .glass {
+    background: rgb(var(--surface) / 0.7);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: rgb(var(--border));
+    border-radius: 3px;
   }
 }

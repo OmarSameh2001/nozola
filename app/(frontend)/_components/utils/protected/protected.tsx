@@ -1,72 +1,55 @@
 "use client";
-import { useContext, useEffect, useState } from "react";
-import { AuthContext } from "../context/auth";
-import LoadingPage from "../loading/loading";
+
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useAuth } from "../context/auth";
+import LoadingPage from "../loading/loading";
+import { UserRole } from "../../../_dto/user";
 
 export default function ProtectedRoute({
   children,
+  roles,
 }: {
   children: React.ReactNode;
+  roles?: UserRole[];
 }) {
-  const { token, isLoading } = useContext(AuthContext);
+  const { token, isLoading, role } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (!isLoading && !token) {
+    if (isLoading) return;
+    if (!token) {
       router.replace("/user/login");
+      return;
     }
-  }, [isLoading, token, router]);
+    if (roles && role && !roles.includes(role)) {
+      router.replace("/");
+    }
+  }, [isLoading, token, role, roles, router]);
 
-  return (
-    <>{isLoading ? <LoadingPage /> : !isLoading && token ? children : null}</>
-  );
+  if (isLoading) return <LoadingPage />;
+  if (!token) return null;
+  if (roles && role && !roles.includes(role)) return null;
+  return <>{children}</>;
 }
 
-export function ProtectedAdminRoute({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const { token, isLoading, isAdmin } = useContext(AuthContext);
-  const router = useRouter();
+export function ProtectedAdminRoute({ children }: { children: React.ReactNode }) {
+  return <ProtectedRoute roles={["admin"]}>{children}</ProtectedRoute>;
+}
 
-  useEffect(() => {
-    if (!isLoading && !token && !isAdmin) {
-      router.replace("/user/login");
-    }
-  }, [isLoading, token, isAdmin, router]);
-
-  return (
-    <>
-      {isLoading ? (
-        <LoadingPage />
-      ) : !isLoading && token && isAdmin ? (
-        children
-      ) : null}
-    </>
-  );
+export function ProtectedOwnerRoute({ children }: { children: React.ReactNode }) {
+  return <ProtectedRoute roles={["owner", "admin"]}>{children}</ProtectedRoute>;
 }
 
 export function NonProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { token, isLoading } = useContext(AuthContext);
+  const { token, isLoading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (!isLoading && token) {
-      router.replace("/");
-    }
+    if (!isLoading && token) router.replace("/");
   }, [isLoading, token, router]);
 
-  return (
-    <>
-      {isLoading ? (
-        <LoadingPage />
-      ) : !isLoading && !token ? (
-        children
-      ) : (
-        null
-      )}
-    </>
-  );
+  if (isLoading) return <LoadingPage />;
+  if (token) return null;
+  return <>{children}</>;
 }
